@@ -29,7 +29,7 @@ GitHub push → build image → push to ccr.ccs.tencentyun.com/atelier/atelier-r
    | Secret | Value |
    | --- | --- |
    | `SERVER_HOST` | server IP / host |
-   | `SERVER_USER` | `root` or a sudo-capable user |
+   | `SERVER_USER` | `ubuntu` (non-root, in the docker group) |
    | `SERVER_PORT` | `22` |
    | `SERVER_SSH_KEY` | private deploy key |
    | `REGISTRY_USERNAME` | TCR username |
@@ -43,8 +43,8 @@ GitHub push → build image → push to ccr.ccs.tencentyun.com/atelier/atelier-r
 
    ```bash
    scp deploy/fresh-setup.sh deploy/docker-compose.stack.yml deploy/nginx.container.conf \
-       root@<server>:/tmp/
-   ssh root@<server> 'bash /tmp/fresh-setup.sh plus7.store you@example.com zerossl'
+       ubuntu@<server>:/tmp/
+   ssh ubuntu@<server> 'bash /tmp/fresh-setup.sh plus7.store you@example.com zerossl'
    ```
 
 3. **Deploy**: `git push origin main`.

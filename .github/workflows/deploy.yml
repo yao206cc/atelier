@@ -106,13 +106,18 @@ jobs:
             "REGISTRY='${{ env.REGISTRY }}' IMAGE='$IMAGE' REGISTRY_USER='$REGISTRY_USER' SITE_URL='${{ env.SITE_URL }}' bash -s" <<'REMOTE'
           set -eu
 
-          SUDO=""
-          if command -v sudo >/dev/null 2>&1 && [ "$(id -u)" -ne 0 ]; then SUDO=sudo; fi
-
           APP_DIR=/srv/atelier
-          $SUDO mkdir -p "$APP_DIR"
-          $SUDO chown "$(id -u):$(id -g)" "$APP_DIR"
-          cd "$APP_DIR"
+          # fresh-setup.sh has already created this directory and chowned it to the
+          # deploy user, so no sudo is needed here.
+          cd "$APP_DIR" 2>/dev/null || {
+            echo "ERROR: $APP_DIR does not exist. Run deploy/fresh-setup.sh on the server first." >&2
+            exit 1
+          }
+
+          if ! docker info >/dev/null 2>&1; then
+            echo "ERROR: $(id -un) cannot talk to Docker. Run: sudo usermod -aG docker $(id -un) (then reconnect)." >&2
+            exit 1
+          fi
 
           if [ ! -f .env ]; then
             printf 'SITE_URL=%s\nIMAGE=\n' "$SITE_URL" > .env

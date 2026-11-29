@@ -28,7 +28,7 @@ GitHub push → 构建镜像 → 推 TCR → SSH → docker compose up -d → �
 | Secret | 值 |
 | --- | --- |
 | `SERVER_HOST` | `<SERVER_IP>` |
-| `SERVER_USER` | `root` |
+| `SERVER_USER` | `ubuntu` |
 | `SERVER_PORT` | `22` |
 | `SERVER_SSH_KEY` | 部署私钥全文 |
 | `REGISTRY_USERNAME` | `<TCR_USERNAME>` |
@@ -39,7 +39,8 @@ GitHub push → 构建镜像 → 推 TCR → SSH → docker compose up -d → �
 
 ```bash
 ssh-keygen -t ed25519 -C "gh-actions" -f ~/.ssh/atelier_deploy -N ""
-ssh-copy-id -i ~/.ssh/atelier_deploy.pub root@<SERVER_IP>
+ssh-copy-id -i ~/.ssh/atelier_deploy.pub ubuntu@<SERVER_IP>
+ssh -i ~/.ssh/atelier_deploy ubuntu@<SERVER_IP> 'echo ok'
 ```
 
 ---
@@ -48,10 +49,10 @@ ssh-copy-id -i ~/.ssh/atelier_deploy.pub root@<SERVER_IP>
 
 ```bash
 scp deploy/fresh-setup.sh deploy/docker-compose.stack.yml deploy/nginx.container.conf \
-    root@<SERVER_IP>:/tmp/
+    ubuntu@<SERVER_IP>:/tmp/
 
-ssh root@<SERVER_IP> \
-  'bash /tmp/fresh-setup.sh plus7.store 你的邮箱@example.com zerossl'
+ssh ubuntu@<SERVER_IP> \
+  'sudo bash /tmp/fresh-setup.sh plus7.store 你的邮箱@example.com zerossl'
 ```
 
 脚本依次做：
@@ -89,7 +90,7 @@ Actions → **deploy**：
 ```bash
 curl -sI https://plus7.store | head -1
 curl -s  https://plus7.store/api/health
-ssh root@<SERVER_IP> 'docker ps --format "table {{.Names}}\t{{.Status}}"'
+ssh ubuntu@<SERVER_IP> 'docker ps --format "table {{.Names}}\t{{.Status}}"'
 ```
 
 ---

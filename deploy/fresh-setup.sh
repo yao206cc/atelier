@@ -63,16 +63,28 @@ chmod 600 "$APP_DIR/certs/key.pem"
 echo "    installed: $APP_DIR/certs/{fullchain.pem,key.pem}"
 
 echo "==> 4/4 Application directory"
+# The deploy workflow connects as a normal user and must be able to update .env.
+OWNER="${SUDO_USER:-$(id -un)}"
 mkdir -p "$APP_DIR"/{nginx,acme,data/uploads}
 if [ ! -f "$APP_DIR/.env" ]; then
   cat > "$APP_DIR/.env" <<EOF
 SITE_URL=https://$DOMAIN
 IMAGE=
 EOF
-  chmod 600 "$APP_DIR/.env"
   echo "    wrote $APP_DIR/.env"
 else
   echo "    keeping existing $APP_DIR/.env"
+fi
+chown -R "$OWNER" "$APP_DIR"
+chmod 600 "$APP_DIR/.env"
+chmod 600 "$APP_DIR/certs/key.pem"
+
+echo "==> Docker access for user $OWNER"
+if sudo -u "$OWNER" docker info >/dev/null 2>&1; then
+  echo "    $OWNER can use docker"
+else
+  usermod -aG docker "$OWNER" >/dev/null 2>&1 || true
+  echo "    added $OWNER to the docker group — log out and back in (or run: newgrp docker)"
 fi
 
 echo
@@ -80,8 +92,9 @@ echo "Certificate renewal is already scheduled by acme.sh (cron)."
 echo "It stops atelier-nginx for the challenge and starts it again afterwards."
 echo
 echo "Next: git push origin main"
-echo "The workflow builds the image and runs docker compose up -d here."
+echo "The workflow connects as $OWNER, builds nothing, and runs docker compose up -d here."
 echo
+echo "GitHub secret SERVER_USER must be: $OWNER"
 echo "Firewall: allow TCP 80 and 443 (80 must stay reachable for renewals)."
 echo "IPv6: if validation fails and the domain has an AAAA record, either"
 echo "      remove it temporarily or re-issue with --listen-v6."
