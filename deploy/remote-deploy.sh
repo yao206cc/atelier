@@ -63,7 +63,10 @@ fi
 
 echo "pulling $IMAGE"
 docker compose pull web
-docker compose up -d --remove-orphans
+# Only the app container is replaced; nginx keeps running unless it is missing.
+docker compose up -d --no-deps web
+docker compose ps --status running --format '{{.Service}}' 2>/dev/null | grep -qx nginx \
+  || docker compose up -d --no-deps nginx
 docker image prune -f --filter "until=168h" >/dev/null 2>&1 || true
 
 status=starting
