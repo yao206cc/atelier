@@ -10,12 +10,12 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # Tencent Cloud TCR — Singapore region endpoint for this deployment.
-  REGISTRY: sgccr.ccs.tencentyun.com
-  NAMESPACE: atelier
-  IMAGE_NAME: atelier-repository
-  CONTAINER_NAME: atelier-web
+  # GHCR is used by default: it authenticates with the built-in GITHUB_TOKEN, so
+  # there is no separate registry credential to rotate or mistype. Swap to
+  # sgccr.ccs.tencentyun.com later by setting REGISTRY/IMAGE_NAME if TCR is set up.
+  REGISTRY: ghcr.io
   SITE_URL: https://plus7.store
+  CONTAINER_NAME: atelier-web
 
 jobs:
   build:
@@ -23,6 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      packages: write
     outputs:
       image: ${{ steps.meta.outputs.image }}
     steps:
@@ -31,18 +32,19 @@ jobs:
       - name: Resolve image reference
         id: meta
         run: |
-          IMAGE="${REGISTRY}/${NAMESPACE}/${IMAGE_NAME}:${GITHUB_SHA}"
+          # GHCR requires a lowercase path.
+          IMAGE="${REGISTRY}/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]'):${GITHUB_SHA}"
           echo "image=${IMAGE}" >> "$GITHUB_OUTPUT"
           echo "building ${IMAGE}"
 
       - uses: docker/setup-buildx-action@v3
 
-      - name: Log in to TCR
+      - name: Log in to GHCR
         uses: docker/login-action@v3
         with:
           registry: ${{ env.REGISTRY }}
-          username: ${{ secrets.REGISTRY_USERNAME }}
-          password: ${{ secrets.REGISTRY_PASSWORD }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push
         uses: docker/build-push-action@v6
@@ -51,7 +53,7 @@ jobs:
           push: true
           tags: |
             ${{ steps.meta.outputs.image }}
-            ${{ env.REGISTRY }}/${{ env.NAMESPACE }}/${{ env.IMAGE_NAME }}:latest
+            ${{ env.REGISTRY }}/${{ github.repository }}:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -59,6 +61,9 @@ jobs:
     name: deploy to server
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
     steps:
       - uses: actions/checkout@v4
 
@@ -75,24 +80,22 @@ jobs:
             deploy/docker-compose.stack.yml deploy/nginx.container.conf \
             "${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}:/tmp/"
 
-      - name: Pass the registry password to the server
+      - name: Pass a registry token to the server
         env:
-          REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           # stdin, not argv: the credential never shows up in the process list.
-          printf '%s' "$REGISTRY_PASSWORD" | ssh -i ~/.ssh/deploy_key -p "${{ secrets.SERVER_PORT || 22 }}" \
+          printf '%s' "$REGISTRY_TOKEN" | ssh -i ~/.ssh/deploy_key -p "${{ secrets.SERVER_PORT || 22 }}" \
             "${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}" \
             'umask 077; cat > /tmp/atelier-registry-pass'
 
       - name: Deploy
         env:
           IMAGE: ${{ needs.build.outputs.image }}
-          REGISTRY_USER: ${{ secrets.REGISTRY_USERNAME }}
-          REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
         run: |
           ssh -i ~/.ssh/deploy_key -p "${{ secrets.SERVER_PORT || 22 }}" \
             "${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}" \
-            "IMAGE='$IMAGE' REGISTRY='${{ env.REGISTRY }}' REGISTRY_USER='$REGISTRY_USER' SITE_URL='${{ env.SITE_URL }}' CONTAINER_NAME='${{ env.CONTAINER_NAME }}' bash -s" <<'REMOTE'
+            "IMAGE='$IMAGE' REGISTRY='${{ env.REGISTRY }}' REGISTRY_USER='${{ github.actor }}' SITE_URL='${{ env.SITE_URL }}' CONTAINER_NAME='${{ env.CONTAINER_NAME }}' bash -s" <<'REMOTE'
           set -eu
 
           APP_DIR=/srv/atelier
