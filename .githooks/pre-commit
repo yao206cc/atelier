@@ -1,0 +1,7 @@
+#!/bin/sh
+# Blocks commits that would publish credentials.
+node scripts/check-secrets.mjs || {
+  echo
+  echo "commit blocked: remove the credentials listed above (or unstage the file)."
+  exit 1
+}

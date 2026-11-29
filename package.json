@@ -14,7 +14,8 @@
     "check": "npm run typecheck && npm run test && npm run build",
     "art": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/fetch-art.ps1",
     "predev": "node scripts/clean-if-prod.mjs",
-    "secrets:check": "node scripts/check-secrets.mjs"
+    "secrets:check": "node scripts/check-secrets.mjs",
+    "hooks:install": "git config core.hooksPath .githooks && git update-index --chmod=+x .githooks/pre-commit"
   },
   "dependencies": {
     "next": "^14.2.35",
