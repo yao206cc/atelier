@@ -68,15 +68,25 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Configure SSH
+        env:
+          KEY: ${{ secrets.SERVER_SSH_KEY }}
         run: |
           install -m 700 -d ~/.ssh
-          printf '%s\n' "${{ secrets.SERVER_SSH_KEY }}" > ~/.ssh/deploy_key
+          # Normalise line endings: a CRLF secret makes OpenSSH reject the key with a
+          # bare "Permission denied". Always ship LF.
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
+          if ! ssh-keygen -y -P '' -f ~/.ssh/deploy_key > /tmp/deploy_key.pub 2>/tmp/keyerr; then
+            echo "::error::SERVER_SSH_KEY is not a usable private key"
+            head -3 /tmp/keyerr
+            exit 1
+          fi
+          echo "key fingerprint: $(ssh-keygen -lf /tmp/deploy_key.pub)"
           ssh-keyscan -p "${{ secrets.SERVER_PORT || 22 }}" -H "${{ secrets.SERVER_HOST }}" >> ~/.ssh/known_hosts
 
       - name: Ship compose and vhost
         run: |
-          scp -i ~/.ssh/deploy_key -P "${{ secrets.SERVER_PORT || 22 }}" \
+          scp -o BatchMode=yes -i ~/.ssh/deploy_key -P "${{ secrets.SERVER_PORT || 22 }}" \
             deploy/docker-compose.stack.yml deploy/nginx.container.conf \
             "${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}:/tmp/"
 
@@ -85,7 +95,7 @@ jobs:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           # stdin, not argv: the credential never shows up in the process list.
-          printf '%s' "$REGISTRY_TOKEN" | ssh -i ~/.ssh/deploy_key -p "${{ secrets.SERVER_PORT || 22 }}" \
+          printf '%s' "$REGISTRY_TOKEN" | ssh -o BatchMode=yes -i ~/.ssh/deploy_key -p "${{ secrets.SERVER_PORT || 22 }}" \
             "${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}" \
             'umask 077; cat > /tmp/atelier-registry-pass'
 
@@ -93,7 +103,7 @@ jobs:
         env:
           IMAGE: ${{ needs.build.outputs.image }}
         run: |
-          ssh -i ~/.ssh/deploy_key -p "${{ secrets.SERVER_PORT || 22 }}" \
+          ssh -o BatchMode=yes -i ~/.ssh/deploy_key -p "${{ secrets.SERVER_PORT || 22 }}" \
             "${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}" \
             "IMAGE='$IMAGE' REGISTRY='${{ env.REGISTRY }}' REGISTRY_USER='${{ github.actor }}' SITE_URL='${{ env.SITE_URL }}' CONTAINER_NAME='${{ env.CONTAINER_NAME }}' bash -s" <<'REMOTE'
           set -eu
