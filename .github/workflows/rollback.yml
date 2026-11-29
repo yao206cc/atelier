@@ -1,0 +1,75 @@
+name: rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Image tag to deploy (release version like 1.0.0, or a full commit sha)'
+        required: true
+        type: string
+      confirm:
+        description: 'Type "rollback" to confirm'
+        required: true
+        type: string
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+  SITE_URL: https://plus7.store
+  CONTAINER_NAME: atelier-web
+
+jobs:
+  deploy:
+    name: redeploy an existing image
+    if: inputs.confirm == 'rollback'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve image reference
+        id: ref
+        run: |
+          repo="$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')"
+          image="${REGISTRY}/${repo}:${{ inputs.tag }}"
+          echo "image=${image}" >> "$GITHUB_OUTPUT"
+          echo "deploying ${image}"
+
+      - name: Configure SSH
+        env:
+          KEY: ${{ secrets.SERVER_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keygen -y -P '' -f ~/.ssh/deploy_key > /tmp/deploy_key.pub
+          echo "key fingerprint: $(ssh-keygen -lf /tmp/deploy_key.pub)"
+          ssh-keyscan -p "${{ secrets.SERVER_PORT || 22 }}" -H "${{ secrets.SERVER_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Ship deploy files
+        run: |
+          scp -o BatchMode=yes -i ~/.ssh/deploy_key -P "${{ secrets.SERVER_PORT || 22 }}" \
+            deploy/docker-compose.stack.yml deploy/nginx.container.conf deploy/remote-deploy.sh \
+            "${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}:/tmp/"
+
+      - name: Pass a registry token to the server
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$REGISTRY_TOKEN" | ssh -o BatchMode=yes -i ~/.ssh/deploy_key \
+            -p "${{ secrets.SERVER_PORT || 22 }}" \
+            "${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}" \
+            'umask 077; cat > /tmp/atelier-registry-pass'
+
+      - name: Deploy
+        env:
+          IMAGE: ${{ steps.ref.outputs.image }}
+        run: |
+          ssh -o BatchMode=yes -i ~/.ssh/deploy_key -p "${{ secrets.SERVER_PORT || 22 }}" \
+            "${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}" \
+            "IMAGE='$IMAGE' REGISTRY='${{ env.REGISTRY }}' REGISTRY_USER='${{ github.actor }}' SITE_URL='${{ env.SITE_URL }}' CONTAINER_NAME='${{ env.CONTAINER_NAME }}' bash /tmp/remote-deploy.sh"

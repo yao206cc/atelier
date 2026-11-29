@@ -3,6 +3,7 @@ name: deploy
 on:
   push:
     branches: [main]
+    tags: ['v*']
   workflow_dispatch:
 
 concurrency:
@@ -10,9 +11,6 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # GHCR is used by default: it authenticates with the built-in GITHUB_TOKEN, so
-  # there is no separate registry credential to rotate or mistype. Swap to
-  # sgccr.ccs.tencentyun.com later by setting REGISTRY/IMAGE_NAME if TCR is set up.
   REGISTRY: ghcr.io
   SITE_URL: https://plus7.store
   CONTAINER_NAME: atelier-web
@@ -25,17 +23,30 @@ jobs:
       contents: read
       packages: write
     outputs:
-      image: ${{ steps.meta.outputs.image }}
+      image: ${{ steps.ref.outputs.image }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Resolve image reference
-        id: meta
+        id: ref
         run: |
-          # GHCR requires a lowercase path.
-          IMAGE="${REGISTRY}/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]'):${GITHUB_SHA}"
-          echo "image=${IMAGE}" >> "$GITHUB_OUTPUT"
-          echo "building ${IMAGE}"
+          repo="$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')"
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            # v1.4.0 -> 1.4.0
+            version="${GITHUB_REF_NAME#v}"
+            image="${REGISTRY}/${repo}:${version}"
+            tags="$image"
+          else
+            image="${REGISTRY}/${repo}:${GITHUB_SHA}"
+            tags="$image"$'\n'"${REGISTRY}/${repo}:latest"
+          fi
+          {
+            echo "image=${image}"
+            echo "tags<<EOF"
+            echo "$tags"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+          echo "building ${image}"
 
       - uses: docker/setup-buildx-action@v3
 
@@ -51,9 +62,7 @@ jobs:
         with:
           context: .
           push: true
-          tags: |
-            ${{ steps.meta.outputs.image }}
-            ${{ env.REGISTRY }}/${{ github.repository }}:latest
+          tags: ${{ steps.ref.outputs.tags }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -72,8 +81,7 @@ jobs:
           KEY: ${{ secrets.SERVER_SSH_KEY }}
         run: |
           install -m 700 -d ~/.ssh
-          # Normalise line endings: a CRLF secret makes OpenSSH reject the key with a
-          # bare "Permission denied". Always ship LF.
+          # Normalise line endings: a CRLF secret makes OpenSSH reject the key.
           printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           if ! ssh-keygen -y -P '' -f ~/.ssh/deploy_key > /tmp/deploy_key.pub 2>/tmp/keyerr; then
@@ -84,18 +92,18 @@ jobs:
           echo "key fingerprint: $(ssh-keygen -lf /tmp/deploy_key.pub)"
           ssh-keyscan -p "${{ secrets.SERVER_PORT || 22 }}" -H "${{ secrets.SERVER_HOST }}" >> ~/.ssh/known_hosts
 
-      - name: Ship compose and vhost
+      - name: Ship deploy files
         run: |
           scp -o BatchMode=yes -i ~/.ssh/deploy_key -P "${{ secrets.SERVER_PORT || 22 }}" \
-            deploy/docker-compose.stack.yml deploy/nginx.container.conf \
+            deploy/docker-compose.stack.yml deploy/nginx.container.conf deploy/remote-deploy.sh \
             "${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}:/tmp/"
 
       - name: Pass a registry token to the server
         env:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # stdin, not argv: the credential never shows up in the process list.
-          printf '%s' "$REGISTRY_TOKEN" | ssh -o BatchMode=yes -i ~/.ssh/deploy_key -p "${{ secrets.SERVER_PORT || 22 }}" \
+          printf '%s' "$REGISTRY_TOKEN" | ssh -o BatchMode=yes -i ~/.ssh/deploy_key \
+            -p "${{ secrets.SERVER_PORT || 22 }}" \
             "${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}" \
             'umask 077; cat > /tmp/atelier-registry-pass'
 
@@ -105,73 +113,4 @@ jobs:
         run: |
           ssh -o BatchMode=yes -i ~/.ssh/deploy_key -p "${{ secrets.SERVER_PORT || 22 }}" \
             "${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}" \
-            "IMAGE='$IMAGE' REGISTRY='${{ env.REGISTRY }}' REGISTRY_USER='${{ github.actor }}' SITE_URL='${{ env.SITE_URL }}' CONTAINER_NAME='${{ env.CONTAINER_NAME }}' bash -s" <<'REMOTE'
-          set -eu
-
-          APP_DIR=/srv/atelier
-          cd "$APP_DIR" 2>/dev/null || {
-            echo "ERROR: $APP_DIR is missing — run deploy/fresh-setup.sh on the server first." >&2
-            exit 1
-          }
-
-          if ! docker info >/dev/null 2>&1; then
-            echo "ERROR: $(id -un) cannot use Docker. Run: sudo usermod -aG docker $(id -un)" >&2
-            exit 1
-          fi
-
-          if [ ! -f .env ]; then
-            printf 'SITE_URL=%s\nIMAGE=\n' "$SITE_URL" > .env
-            chmod 600 .env
-          fi
-          grep -q '^SITE_URL=' .env || { echo "ERROR: .env needs SITE_URL" >&2; exit 1; }
-
-          PREV_IMAGE="$(grep -E '^IMAGE=' .env | cut -d= -f2- || true)"
-
-          cp /tmp/docker-compose.stack.yml ./docker-compose.yml
-          cp /tmp/nginx.container.conf ./nginx.container.conf.disabled
-
-          DOMAIN="$(sed -n 's|^SITE_URL=https://||p' .env | head -1)"
-          NGINX_CHANGED=0
-          if [ -n "$DOMAIN" ]; then
-            mkdir -p ./nginx
-            sed "s|plus7.store|$DOMAIN|g" ./nginx.container.conf.disabled > /tmp/atelier-nginx.conf
-            if ! cmp -s /tmp/atelier-nginx.conf ./nginx/default.conf; then
-              cp /tmp/atelier-nginx.conf ./nginx/default.conf
-              NGINX_CHANGED=1
-            fi
-          fi
-
-          sed -i '/^IMAGE=/d' .env
-          echo "IMAGE=$IMAGE" >> .env
-
-          trap 'rm -f /tmp/atelier-registry-pass' EXIT
-          docker login "$REGISTRY" -u "$REGISTRY_USER" --password-stdin < /tmp/atelier-registry-pass
-
-          echo "pulling $IMAGE"
-          docker compose pull web
-          docker compose up -d --remove-orphans
-          docker image prune -f --filter "until=168h"
-
-          status=starting
-          for _ in $(seq 1 30); do
-            status=$(docker inspect --format '{{.State.Health.Status}}' "$CONTAINER_NAME" 2>/dev/null || echo starting)
-            [ "$status" = "healthy" ] && break
-            sleep 3
-          done
-          echo "health=$status"
-
-          if [ "$NGINX_CHANGED" = "1" ]; then
-            docker compose restart nginx || true
-            echo "nginx restarted with the updated vhost"
-          fi
-
-          if [ "$status" != "healthy" ]; then
-            docker compose logs --tail 40 web || true
-            if [ -n "${PREV_IMAGE:-}" ] && [ "$PREV_IMAGE" != "$IMAGE" ]; then
-              echo "rollback: restoring $PREV_IMAGE"
-              sed -i "s|^IMAGE=.*|IMAGE=$PREV_IMAGE|" .env
-              docker compose up -d --remove-orphans || true
-            fi
-            exit 1
-          fi
-          REMOTE
+            "IMAGE='$IMAGE' REGISTRY='${{ env.REGISTRY }}' REGISTRY_USER='${{ github.actor }}' SITE_URL='${{ env.SITE_URL }}' CONTAINER_NAME='${{ env.CONTAINER_NAME }}' bash /tmp/remote-deploy.sh"
