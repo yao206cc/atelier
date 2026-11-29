@@ -1,0 +1,14 @@
+node_modules
+.next
+.git
+.gitignore
+legacy
+shots
+design
+scripts
+deploy
+*.log
+.env
+.env.*
+!.env.example
+data

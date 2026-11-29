@@ -1,0 +1,174 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  # Baked-in target for this deployment: Tencent Cloud TCR.
+  # Override with repository variables if the registry or repo changes.
+  #   REGISTRY            ccr.ccs.tencentyun.com
+  #   IMAGE_NAME          atelier/atelier-repository
+  #   REGISTRY_USERNAME   <TCR_USERNAME>
+  #   REGISTRY_PASSWORD   TCR password (GitHub secret)
+  REGISTRY: ${{ vars.REGISTRY || 'ccr.ccs.tencentyun.com' }}
+  IMAGE_NAME: ${{ vars.IMAGE_NAME || 'atelier/atelier-repository' }}
+  SITE_URL: ${{ vars.SITE_URL || 'https://plus7.store' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve image reference
+        run: |
+          # Registries require a lowercase path, GitHub owner/repo may not be.
+          IMAGE_REF="${REGISTRY}/$(echo "${IMAGE_NAME}" | tr '[:upper:]' '[:lower:]')"
+          echo "IMAGE_REF=${IMAGE_REF}" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to the registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ secrets.REGISTRY_USERNAME || github.actor }}
+          password: ${{ secrets.REGISTRY_PASSWORD || secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE_REF }}:${{ github.sha }}
+            ${{ env.IMAGE_REF }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    environment:
+      name: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve image reference
+        run: |
+          IMAGE_REF="${REGISTRY}/$(echo "${IMAGE_NAME}" | tr '[:upper:]' '[:lower:]')"
+          echo "IMAGE_REF=${IMAGE_REF}" >> "$GITHUB_ENV"
+
+      - name: Configure SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          echo "${{ secrets.SERVER_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "${{ secrets.SERVER_PORT || 22 }}" -H "${{ secrets.SERVER_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Ship compose, vhost and setup script
+        run: |
+          scp -i ~/.ssh/deploy_key -P "${{ secrets.SERVER_PORT || 22 }}" \
+            deploy/docker-compose.stack.yml deploy/nginx.container.conf \
+            "${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}:/tmp/"
+
+      - name: Hand the registry password to the server
+        env:
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_PASSWORD || secrets.GITHUB_TOKEN }}
+        run: |
+          # Stdin, not argv: the credential never appears in the process list.
+          printf '%s' "$REGISTRY_TOKEN" | ssh -i ~/.ssh/deploy_key -p "${{ secrets.SERVER_PORT || 22 }}" \
+            "${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}" \
+            'umask 077; cat > /tmp/atelier-registry-pass'
+
+      - name: Deploy on the server
+        env:
+          REGISTRY_USER: ${{ secrets.REGISTRY_USERNAME || github.actor }}
+          IMAGE: ${{ env.IMAGE_REF }}:${{ github.sha }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "${{ secrets.SERVER_PORT || 22 }}" \
+            "${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}" \
+            "REGISTRY='${{ env.REGISTRY }}' IMAGE='$IMAGE' REGISTRY_USER='$REGISTRY_USER' SITE_URL='${{ env.SITE_URL }}' bash -s" <<'REMOTE'
+          set -eu
+
+          SUDO=""
+          if command -v sudo >/dev/null 2>&1 && [ "$(id -u)" -ne 0 ]; then SUDO=sudo; fi
+
+          APP_DIR=/srv/atelier
+          $SUDO mkdir -p "$APP_DIR"
+          $SUDO chown "$(id -u):$(id -g)" "$APP_DIR"
+          cd "$APP_DIR"
+
+          if [ ! -f .env ]; then
+            printf 'SITE_URL=%s\nIMAGE=\n' "$SITE_URL" > .env
+            chmod 600 .env
+            echo "created .env with SITE_URL=$SITE_URL"
+          fi
+          grep -q '^SITE_URL=' .env || { echo "ERROR: .env needs SITE_URL" >&2; exit 1; }
+
+          PREV_IMAGE="$(grep -E '^IMAGE=' .env | cut -d= -f2- || true)"
+
+          cp /tmp/docker-compose.stack.yml ./docker-compose.yml
+          cp /tmp/nginx.container.conf ./nginx.container.conf.disabled
+
+          # Keep the nginx vhost in sync with the repository. It is a mounted file,
+          # so nginx only needs a restart when the content actually changed.
+          DOMAIN="$(sed -n 's|^SITE_URL=https://||p' .env | head -1)"
+          NGINX_CHANGED=0
+          if [ -n "$DOMAIN" ] && [ -f ./nginx.container.conf.disabled ]; then
+            mkdir -p ./nginx
+            sed "s|plus7.store|$DOMAIN|g" ./nginx.container.conf.disabled > /tmp/atelier-nginx.conf
+            if ! cmp -s /tmp/atelier-nginx.conf ./nginx/default.conf; then
+              cp /tmp/atelier-nginx.conf ./nginx/default.conf
+              NGINX_CHANGED=1
+            fi
+          fi
+
+          sed -i '/^IMAGE=/d' .env
+          echo "IMAGE=$IMAGE" >> .env
+
+          trap 'rm -f /tmp/atelier-registry-pass' EXIT
+          docker login "$REGISTRY" -u "$REGISTRY_USER" --password-stdin < /tmp/atelier-registry-pass
+
+          docker compose pull web
+          docker compose up -d --remove-orphans
+          docker image prune -f --filter "until=168h"
+
+          # Fail the job when the container never becomes healthy.
+          status=starting
+          for _ in $(seq 1 30); do
+            status=$(docker inspect --format '{{.State.Health.Status}}' atelier-web 2>/dev/null || echo starting)
+            [ "$status" = "healthy" ] && break
+            sleep 3
+          done
+          echo "health=$status"
+
+          if [ "$NGINX_CHANGED" = "1" ]; then
+            docker compose restart nginx || true
+            echo "nginx restarted with the updated vhost"
+          fi
+
+          if [ "$status" != "healthy" ]; then
+            if [ -n "${PREV_IMAGE:-}" ] && [ "$PREV_IMAGE" != "$IMAGE" ]; then
+              echo "rollback: restoring $PREV_IMAGE"
+              sed -i "s|^IMAGE=.*|IMAGE=$PREV_IMAGE|" .env
+              docker compose up -d --remove-orphans || true
+            fi
+            exit 1
+          fi
+          REMOTE

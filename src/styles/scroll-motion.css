@@ -1,0 +1,50 @@
+/* ============================================================
+   Scroll-driven motion — CSS only, no JavaScript, no layout work.
+   Falls back to a still image wherever scroll timelines are unsupported.
+   ============================================================ */
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* The opening plate drifts a little slower than the page. */
+    .home-hero__frame img {
+      scale: 1.08;
+      animation: plate-drift linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 88vh;
+    }
+
+    /* Gallery detail: the same quiet movement on the single large plate. */
+    .gallery-detail__media img {
+      scale: 1.05;
+      animation: plate-drift-soft linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+
+    /* Full-bleed case plates get a whisper of depth. */
+    .case__media img {
+      scale: 1.05;
+      animation: plate-drift-soft linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 100%;
+    }
+  }
+}
+
+@keyframes plate-drift {
+  from {
+    translate: 0 -2.5%;
+  }
+  to {
+    translate: 0 2.5%;
+  }
+}
+
+@keyframes plate-drift-soft {
+  from {
+    translate: 0 -2%;
+  }
+  to {
+    translate: 0 2%;
+  }
+}

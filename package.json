@@ -1,0 +1,32 @@
+{
+  "name": "personal-art-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Personal Art Studio - server-rendered, bilingual art studio storefront",
+  "scripts": {
+    "dev": "next dev -p 4173",
+    "build": "next build",
+    "start": "node scripts/start-standalone.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "smoke": "node scripts/smoke.mjs",
+    "e2e": "node scripts/e2e.mjs",
+    "check": "npm run typecheck && npm run test && npm run build",
+    "art": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/fetch-art.ps1",
+    "predev": "node scripts/clean-if-prod.mjs",
+    "secrets:check": "node scripts/check-secrets.mjs"
+  },
+  "dependencies": {
+    "next": "^14.2.35",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.7.5",
+    "@types/react": "^18.3.11",
+    "@types/react-dom": "^18.3.1",
+    "puppeteer-core": "^23.5.0",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.9"
+  }
+}

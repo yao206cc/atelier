@@ -1,0 +1,92 @@
+{
+    "hero":  {
+                 "file":  "/art/hero.jpg",
+                 "source":  "English 19th century Portrait of a lady",
+                 "artist":  "Anonymous Unknown author (English, 19th century)",
+                 "license":  "Public domain",
+                 "page":  "https://commons.wikimedia.org/wiki/File:English_19th_century_Portrait_of_a_lady.jpg",
+                 "width":  3440,
+                 "height":  4555,
+                 "bytes":  573745
+             },
+    "pet":  {
+                "file":  "/art/pet.jpg",
+                "source":  "India, Company School, 19th century - Dog - 2005.74 - Cleveland Museum of Art",
+                "artist":  "",
+                "license":  "CC0",
+                "page":  "https://commons.wikimedia.org/wiki/File:India,_Company_School,_19th_century_-_Dog_-_2005.74_-_Cleveland_Museum_of_Art.jpg",
+                "width":  2692,
+                "height":  2854,
+                "bytes":  976417
+            },
+    "family":  {
+                   "file":  "/art/family.jpg",
+                   "source":  "Gillis van Tilborgh - Family Portrait - WGA22403",
+                   "artist":  "Gillis van Tilborgh",
+                   "license":  "Public domain",
+                   "page":  "https://commons.wikimedia.org/wiki/File:Gillis_van_Tilborgh_-_Family_Portrait_-_WGA22403.jpg",
+                   "width":  4838,
+                   "height":  3886,
+                   "bytes":  274569
+               },
+    "love":  {
+                 "file":  "/art/love.jpg",
+                 "source":  "G. Dou and N. Berchem Portrait of a couple 1630-1675",
+                 "artist":  "Gerrit Dou / Nicolaes Pieterszoon Berchem",
+                 "license":  "Public domain",
+                 "page":  "https://commons.wikimedia.org/wiki/File:G._Dou_and_N._Berchem_Portrait_of_a_couple_1630-1675.jpg",
+                 "width":  4448,
+                 "height":  5556,
+                 "bytes":  336587
+             },
+    "travel":  {
+                   "file":  "/art/travel.jpg",
+                   "source":  "Aperture of Rio San Giovanni Crisostomo on Grand Canal (Venice)",
+                   "artist":  "Didier Descouens",
+                   "license":  "CC BY-SA 4.0",
+                   "page":  "https://commons.wikimedia.org/wiki/File:Aperture_of_Rio_San_Giovanni_Crisostomo_on_Grand_Canal_(Venice).jpg",
+                   "width":  3712,
+                   "height":  5568,
+                   "bytes":  705536
+               },
+    "interior":  {
+                     "file":  "/art/interior.jpg",
+                     "source":  "Frari (Venice) - Chapter Room - Doge Marino Morosini by Palma il Giovane",
+                     "artist":  "Didier Descouens",
+                     "license":  "CC BY-SA 4.0",
+                     "page":  "https://commons.wikimedia.org/wiki/File:Frari_(Venice)_-_Chapter_Room_-_Doge_Marino_Morosini_by_Palma_il_Giovane.jpg",
+                     "width":  3739,
+                     "height":  4015,
+                     "bytes":  405388
+                 },
+    "horse":  {
+                  "file":  "/art/horse.jpg",
+                  "source":  "Gottfried Franz - Munchhausen with a half-horse",
+                  "artist":  "Gottfried Franz (1846-1905)",
+                  "license":  "Public domain",
+                  "page":  "https://commons.wikimedia.org/wiki/File:Gottfried_Franz_-_Munchhausen_with_a_half-horse.jpg",
+                  "width":  3675,
+                  "height":  4984,
+                  "bytes":  749989
+              },
+    "sea":  {
+                "file":  "/art/sea.jpg",
+                "source":  "Maine Seascape MET 0237-1",
+                "artist":  "Constantin Westchiloff",
+                "license":  "CC0",
+                "page":  "https://commons.wikimedia.org/wiki/File:Maine_Seascape_MET_0237-1.jpg",
+                "width":  3342,
+                "height":  2727,
+                "bytes":  320823
+            },
+    "portrait-man":  {
+                         "file":  "/art/portrait-man.jpg",
+                         "source":  "Antonello da Messina - Portrait of a Man - National Gallery London",
+                         "artist":  "Antonello da Messina",
+                         "license":  "Public domain",
+                         "page":  "https://commons.wikimedia.org/wiki/File:Antonello_da_Messina_-_Portrait_of_a_Man_-_National_Gallery_London.jpg",
+                         "width":  4309,
+                         "height":  6000,
+                         "bytes":  358106
+                     }
+}

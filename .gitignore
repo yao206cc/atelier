@@ -1,0 +1,35 @@
+node_modules/
+dist/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+*.log
+npm-debug.log*
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+certs/
+acme/
+
+# Runtime data
+data/
+public/uploads/
+uploads/
+
+# Local artefacts
+shots/
+legacy/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.tmp*
