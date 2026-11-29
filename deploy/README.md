@@ -5,7 +5,7 @@ GitHub Actions builds the image, pushes it to Tencent TCR, and runs `docker comp
 over SSH. Nothing is built on the server.
 
 ```
-GitHub push → build image → push to ccr.ccs.tencentyun.com/atelier/atelier-repository
+GitHub push → build image → push to sgccr.ccs.tencentyun.com/atelier/atelier-repository
             → ssh → docker compose pull web && up -d → healthcheck → done
 ```
 
@@ -36,7 +36,7 @@ GitHub push → build image → push to ccr.ccs.tencentyun.com/atelier/atelier-r
    | `REGISTRY_PASSWORD` | TCR password |
 
    Optional variables: `REGISTRY`, `IMAGE_NAME`, `SITE_URL`. Defaults:
-   `ccr.ccs.tencentyun.com`, `atelier/atelier-repository`, `https://plus7.store`.
+   `sgccr.ccs.tencentyun.com`, `atelier/atelier-repository`, `https://plus7.store`.
 
 2. **Server setup** (once): removes whatever owns 80/443, installs acme.sh, issues a
    fresh certificate into `/srv/atelier/certs`, and creates the directories and `.env`.

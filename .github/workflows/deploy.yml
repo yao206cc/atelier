@@ -12,11 +12,11 @@ concurrency:
 env:
   # Baked-in target for this deployment: Tencent Cloud TCR.
   # Override with repository variables if the registry or repo changes.
-  #   REGISTRY            ccr.ccs.tencentyun.com
+  #   REGISTRY            sgccr.ccs.tencentyun.com
   #   IMAGE_NAME          atelier/atelier-repository
   #   REGISTRY_USERNAME   <TCR_USERNAME>
   #   REGISTRY_PASSWORD   TCR password (GitHub secret)
-  REGISTRY: ${{ vars.REGISTRY || 'ccr.ccs.tencentyun.com' }}
+  REGISTRY: ${{ vars.REGISTRY || 'sgccr.ccs.tencentyun.com' }}
   IMAGE_NAME: ${{ vars.IMAGE_NAME || 'atelier/atelier-repository' }}
   SITE_URL: ${{ vars.SITE_URL || 'https://plus7.store' }}
 

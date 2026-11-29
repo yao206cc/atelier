@@ -34,7 +34,7 @@ GitHub push → 构建镜像 → 推 TCR → SSH → docker compose up -d → �
 | `REGISTRY_USERNAME` | `<TCR_USERNAME>` |
 | `REGISTRY_PASSWORD` | TCR 访问凭证密码 |
 
-镜像地址 `ccr.ccs.tencentyun.com/atelier/atelier-repository` 和域名 `https://plus7.store`
+镜像地址 `sgccr.ccs.tencentyun.com/atelier/atelier-repository` 和域名 `https://plus7.store`
 已写进 workflow 默认值，**不需要配 Variables**。
 
 ```bash
@@ -80,7 +80,7 @@ git add -A && git commit -m "chore: fresh deploy setup" && git push origin main
 
 Actions → **deploy**：
 
-1. 构建并推送 `ccr.ccs.tencentyun.com/atelier/atelier-repository:<sha>`
+1. 构建并推送 `sgccr.ccs.tencentyun.com/atelier/atelier-repository:<sha>`
 2. SSH 写入 `IMAGE=` 到 `.env`
 3. `docker compose pull web` → `docker compose up -d`（先 web 健康，再起 nginx）
 4. 健康检查失败 → 自动回滚上一版镜像
@@ -110,7 +110,7 @@ git push origin main
 
 ```bash
 cd /srv/atelier
-sudo sed -i 's|^IMAGE=.*|IMAGE=ccr.ccs.tencentyun.com/atelier/atelier-repository:<旧sha>|' .env
+sudo sed -i 's|^IMAGE=.*|IMAGE=sgccr.ccs.tencentyun.com/atelier/atelier-repository:<旧sha>|' .env
 sudo docker compose up -d
 ```
 
