@@ -33,3 +33,8 @@ Thumbs.db
 .vscode/
 .idea/
 .tmp*
+
+# Agent-specific skill copies (source of truth: .agents/skills)
+.claude/
+temp/
+skills-lock.json

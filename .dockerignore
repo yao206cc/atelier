@@ -12,3 +12,8 @@ deploy
 .env.*
 !.env.example
 data
+
+# Agent skills and docs are not needed in the runtime image
+.agents
+.claude
+docs
