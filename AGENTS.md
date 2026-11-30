@@ -141,6 +141,34 @@ If a real backend or external service is unavailable:
 - Display appropriate feedback.
 - Do not pretend that a real transaction or AI generation occurred.
 
+## 2.5 Documentation First, Bounded Change
+
+Since 2026-11-30 the written spec leads the code. Read `docs/README.md`; the full
+rules, templates and gates are in `docs/DEVELOPMENT-CONVENTIONS.md`.
+
+- **Spec before UI.** No visual change to any page or component until a spec under
+  `docs/` says `Status: Approved`. An agent writes and revises specs; only the
+  maintainer approves them. Never approve your own, never treat silence as approval.
+- **Issue before fix.** For a defect: record it with evidence, decide whether the
+  fix is visible to a visitor (then the target state goes into the spec first), fix
+  the cause within budget, prove it, close the issue.
+- **Build what the spec says.** If the spec turns out to be wrong or incomplete,
+  amend it first (it returns to `Draft`) and get it re-approved. Do not improvise in
+  code and reconcile the document afterwards.
+- **Change budget — no large-scale refactoring.** Restyling the design is the one
+  exception. A code fix is the smallest change that removes the defect (≤ 150
+  changed lines outside tests). Layers, routes, services, state, dependencies and
+  the directory layout change only through their own approved spec.
+- **Design authority.** Tokens, type and component rules live in
+  `docs/BRAND-DESIGN-SYSTEM.md`. Reference tokens by name; never write a colour
+  literal into a component or a page stylesheet.
+- **Local gates.** `.githooks/pre-commit` runs `scripts/check-secrets.mjs` and
+  `scripts/check-doc-gate.mjs` (install once with `npm run hooks:install`). Never
+  commit with `--no-verify`; `DOC_GATE_SKIP` exists for a change that truly has no
+  spec and must carry its reason into the commit message.
+- **Skills.** Use the skills listed in `docs/AI-SKILLS.md` for the task type. They
+  inform execution; they never override an approved token, typeface or rule.
+
 ---
 
 # 3. Technology and Architecture Standards
@@ -279,6 +307,10 @@ The goal is maintainability, not maximizing component count.
 
 Visual quality is a major part of the product.
 
+> The authoritative tokens, type scale and component rules are in
+> `docs/BRAND-DESIGN-SYSTEM.md`. Where this section and that document differ, that
+> document wins. Do not take colour values from anywhere else.
+
 The interface must feel like a premium art and lifestyle brand.
 
 ## 4.1 Design Direction
@@ -300,29 +332,9 @@ The website should feel closer to an independent design studio or premium art br
 
 Use a consistent color system.
 
-Suggested starting palette:
-
-```css
-:root {
-  --color-background: #F8F6F1;
-  --color-surface: #FFFFFF;
-  --color-surface-secondary: #F0EEE8;
-
-  --color-text-primary: #252521;
-  --color-text-secondary: #77766F;
-  --color-text-muted: #A19F96;
-
-  --color-border: #E7E4DC;
-
-  --color-accent: #827B69;
-  --color-accent-hover: #6F6858;
-
-  --color-success: #617B63;
-  --color-error: #A65F54;
-}
-```
-
-These values are initial design tokens, not mandatory final brand colors.
+The palette is defined once, in `docs/BRAND-DESIGN-SYSTEM.md` §3, and implemented
+once, in `src/styles/tokens.css`. The earlier suggested palette was removed because
+it disagreed with the PRD and with the built theme.
 
 Rules:
 
@@ -341,10 +353,10 @@ Do not repeatedly introduce arbitrary hex values in individual components.
 
 Typography should establish an editorial and premium feeling.
 
-Suggested approach:
+One family, Inter (self-hosted): display at weight 400 with tight tracking, body at
+17px/1.6. Hierarchy comes from size, weight and space. The scale is in
+`docs/BRAND-DESIGN-SYSTEM.md` §3.2; the rules:
 
-- Serif typography for selected editorial headings.
-- Clean sans-serif typography for body text and controls.
 - Clear hierarchy between heading, description, labels, and metadata.
 - Comfortable line height.
 - Avoid excessively small text.
@@ -1093,6 +1105,7 @@ Follow this workflow for all significant tasks.
 Inspect:
 - PRD.md
 - AGENTS.md
+- `docs/README.md`, then the spec for the task; the relevant skill in `docs/AI-SKILLS.md`
 - Existing code
 - Relevant components
 - Existing services
@@ -1165,6 +1178,8 @@ A feature is complete only when all applicable conditions are satisfied.
 - Navigation and persistence work as expected.
 
 ### Quality
+- The governing spec was `Approved` before code was written, and its Evidence
+  section is filled in.
 - No known critical console errors.
 - Type checking passes.
 - Production build passes.
