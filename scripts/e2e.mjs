@@ -3,10 +3,11 @@
  * Usage: node scripts/flow-check.mjs [base]
  */
 import puppeteer from 'puppeteer-core';
+import { chromePath } from './lib/browser.mjs';
 import { mkdirSync } from 'node:fs';
 
 const BASE = process.argv[2] ?? 'http://127.0.0.1:4173';
-const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const CHROME = chromePath();
 mkdirSync('shots', { recursive: true });
 
 const browser = await puppeteer.launch({

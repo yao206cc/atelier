@@ -10,9 +10,10 @@
  * Usage: node scripts/scrollbar-check.mjs [base]
  */
 import puppeteer from 'puppeteer-core';
+import { chromePath } from './lib/browser.mjs';
 
 const BASE = process.argv[2] ?? 'http://127.0.0.1:4173';
-const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const CHROME = chromePath();
 
 const PAGES = ['/', '/zh', '/gallery', '/gallery/gal_waited', '/shop', '/shop/framed-print', '/studio', '/our-story', '/cart', '/zh/shop'];
 

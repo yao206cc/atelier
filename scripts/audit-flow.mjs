@@ -3,10 +3,11 @@
  * by walking the flow first. Usage: node scripts/audit-flow.mjs [base]
  */
 import puppeteer from 'puppeteer-core';
+import { chromePath } from './lib/browser.mjs';
 import { auditPage } from './lib/ui-audit.mjs';
 
 const BASE = process.argv[2] ?? 'http://127.0.0.1:4173';
-const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const CHROME = chromePath();
 
 const browser = await puppeteer.launch({
   executablePath: CHROME,

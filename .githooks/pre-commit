@@ -1,7 +1,12 @@
 #!/bin/sh
-# Blocks commits that would publish credentials.
+# Blocks commits that would publish credentials or change the UI ahead of its spec.
 node scripts/check-secrets.mjs || {
   echo
   echo "commit blocked: remove the credentials listed above (or unstage the file)."
+  exit 1
+}
+node scripts/check-doc-gate.mjs || {
+  echo
+  echo "commit blocked by the docs-first gate (docs/DEVELOPMENT-CONVENTIONS.md)."
   exit 1
 }

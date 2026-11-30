@@ -3,9 +3,10 @@
  * Usage: node scripts/responsive-check.mjs [base]
  */
 import puppeteer from 'puppeteer-core';
+import { chromePath } from './lib/browser.mjs';
 
 const BASE = process.argv[2] ?? process.env.BASE ?? 'http://127.0.0.1:4173';
-const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const CHROME = chromePath();
 
 const WIDTHS = [360, 390, 414, 768, 1024, 1280, 1440, 1920];
 const PAGES = [
