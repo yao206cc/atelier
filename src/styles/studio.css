@@ -112,7 +112,7 @@
 }
 
 .start-card__label {
-  font-size: 0.62rem;
+  font-size: var(--label);
   font-weight: 500;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -136,7 +136,7 @@
   height: 34px;
   border-radius: 50%;
   border: 1px solid var(--line-strong);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 
@@ -202,10 +202,10 @@
   left: var(--space-2);
   padding: 4px 8px;
   background: var(--paper-raised);
-  font-size: 0.54rem;
+  font-size: var(--label);
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--signal);
 }
 
 .style-card__check {
@@ -218,7 +218,7 @@
   place-items: center;
   background: var(--ink);
   color: var(--paper-raised);
-  font-size: 0.62rem;
+  font-size: var(--label);
 }
 
 .style-card__body {
@@ -349,7 +349,7 @@
   padding: 4px 8px;
   background: var(--ink);
   color: var(--paper-raised);
-  font-size: 0.54rem;
+  font-size: var(--label);
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -393,7 +393,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  font-size: 0.58rem;
+  font-size: var(--label);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--muted);

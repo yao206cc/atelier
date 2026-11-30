@@ -1,5 +1,11 @@
 # Design direction — "Print room"
 
+> **Status (2026-11-30):** kept as the founding direction note; **no longer a
+> source of token values.** It is absorbed into `docs/BRAND-DESIGN-SYSTEM.md`,
+> which reconciles it with `PRD.md` §5.2 (its cobalt signal conflicts with the PRD's
+> warm, blue-avoiding palette) and with what is actually built. Where the two
+> documents differ, the design system wins.
+
 > Written after reading `design/skills/frontend-design` and `design/skills/ui-design`.
 > This supersedes the earlier cream/serif/terracotta editorial layer.
 

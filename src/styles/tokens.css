@@ -1,36 +1,15 @@
-/* Typography is bundled locally so the studio keeps its voice offline. */
-@font-face {
-  font-family: 'Fraunces';
-  src: url('/fonts/fraunces-300-normal.woff2') format('woff2');
-  font-weight: 300;
-  font-style: normal;
-  font-display: swap;
-}
+/* ============================================================
+   Tokens — the only place a design value is defined.
 
-@font-face {
-  font-family: 'Fraunces';
-  src: url('/fonts/fraunces-400-normal.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
+   Every colour, type size, space step and duration the UI uses is
+   declared here once and referenced by name everywhere else. No
+   other stylesheet defines a token; no component holds a colour
+   literal (enforced by scripts/check-doc-gate.mjs).
 
-@font-face {
-  font-family: 'Fraunces';
-  src: url('/fonts/fraunces-500-normal.woff2') format('woff2');
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
+   Source of truth: docs/BRAND-DESIGN-SYSTEM.md §3 ("Warm print room").
+   ============================================================ */
 
-@font-face {
-  font-family: 'Fraunces';
-  src: url('/fonts/fraunces-400-italic.woff2') format('woff2');
-  font-weight: 400;
-  font-style: italic;
-  font-display: swap;
-}
-
+/* Self-hosted so the studio keeps its voice offline. */
 @font-face {
   font-family: 'Inter';
   src: url('/fonts/inter-300-normal.woff2') format('woff2');
@@ -56,37 +35,47 @@
 }
 
 :root {
-  /* Paper and ink */
-  --paper: #f3eee3;
-  --paper-raised: #faf7f0;
-  --paper-deep: #e9e2d3;
-  --ink: #16140f;
-  --ink-soft: #3d3930;
-  --muted: #7c7466;
-  --line: rgba(22, 20, 15, 0.14);
+  /* ---- Colour (§3.1) ---- */
+  --paper: #f6f3ec; /* page ground: warm paper */
+  --paper-raised: #fbfaf7; /* inputs, quiet surfaces */
+  --paper-deep: #ebe6da; /* pressed and hover surfaces */
+  --ink: #16140f; /* text and primary-button ground: warm black, never #000 */
+  --ink-deep: #0b0a08; /* primary button on hover; ground of the dark bands */
+  --ink-deep-raised: #1a1814; /* image placeholder on a dark band */
+  --ink-soft: #3a362d; /* secondary text */
+  --muted: #6b655a; /* metadata; >= 4.5:1 on all three papers */
+  --line: rgba(22, 20, 15, 0.14); /* the one rule, for table-like rows */
   --line-strong: rgba(22, 20, 15, 0.32);
-  --accent: #96482d;
-  --accent-soft: #c69b80;
-  --moss: #4a5242;
+  --signal: #c2451e; /* focus ring, active state, small marks only */
+  --signal-ink: #fbfaf7; /* text placed on --signal */
   --success: #4d6449;
   --error: #a03f31;
+  /* On the dark bands (home cover, contact sheet, footer) the paper and ink
+     roles swap; these are the same two colours, not a second palette. */
+  --paper-on-ink: #ece8df; /* body text on --ink-deep */
+  --muted-on-ink: #b3ada1; /* metadata on --ink-deep; 8.9:1 */
+  --line-on-ink: rgba(246, 243, 236, 0.18);
+  --line-strong-on-ink: rgba(246, 243, 236, 0.6);
 
-  /* Type */
-  --font-display: 'Fraunces', 'Iowan Old Style', Palatino, Georgia, 'Songti SC', 'Source Han Serif SC',
-    'Noto Serif CJK SC', 'SimSun', serif;
-  --font-body: 'Inter', 'Segoe UI', system-ui, -apple-system, 'PingFang SC', 'Hiragino Sans GB',
+  /* ---- Type (§3.2) ---- */
+  --font: 'Inter', 'Segoe UI', system-ui, -apple-system, 'PingFang SC', 'Hiragino Sans GB',
     'Microsoft YaHei', sans-serif;
-  --display-1: clamp(2.9rem, 7vw, 6.2rem);
+  --font-display: var(--font);
+  --font-body: var(--font);
+  --text-display: clamp(3rem, 7.2vw, 6.2rem);
+  --display-1: var(--text-display);
   --display-2: clamp(2.1rem, 4.2vw, 3.4rem);
   --display-3: clamp(1.5rem, 2.4vw, 2.1rem);
   --text-lg: 1.125rem;
   --text-base: 1.0625rem;
   --text-sm: 0.9375rem;
   --text-xs: 0.8125rem;
-  --label: 0.6875rem;
-  --tracking: 0.18em;
+  /* Label tokens still have consumers in layout.css / components.css; they go
+     when the label pass (refactor plan, Phase 2) rewrites those uses. */
+  --label: 0.8125rem;
+  --tracking: 0.12em;
 
-  /* Space */
+  /* ---- Space (§3.3) ---- */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -103,36 +92,9 @@
   --gutter: clamp(20px, 4vw, 56px);
   --header-height: 84px;
 
+  /* ---- Shape, elevation, motion (§3.3) ---- */
+  --radius: 0;
   --shadow-soft: 0 40px 80px -60px rgba(22, 20, 15, 0.5);
   --shadow-frame: 0 60px 90px -70px rgba(22, 20, 15, 0.6);
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
-}
-
-/* Compatibility aliases so feature stylesheets keep one vocabulary while the
-   system is migrated to the tokens above. */
-:root {
-  --color-background: var(--paper);
-  --color-surface: var(--paper-raised);
-  --color-surface-secondary: var(--paper-deep);
-  --color-ink: var(--ink);
-  --color-text-primary: var(--ink);
-  --color-text-secondary: var(--ink-soft);
-  --color-text-muted: var(--muted);
-  --color-border: var(--line);
-  --color-border-strong: var(--line-strong);
-  --color-accent: var(--accent);
-  --color-accent-hover: var(--accent);
-  --color-success: var(--success);
-  --color-error: var(--error);
-  --color-demo: var(--accent);
-  --text-xl: 1.375rem;
-  --text-2xl: 2rem;
-  --text-3xl: 2.6rem;
-  --text-4xl: var(--display-1);
-  --tracking-wide: var(--tracking);
-  --radius-sm: 0;
-  --radius-md: 0;
-  --radius-lg: 0;
-  --radius-pill: 0;
-  --shadow-lift: var(--shadow-soft);
 }

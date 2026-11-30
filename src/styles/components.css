@@ -11,7 +11,7 @@
   background: transparent;
   color: var(--ink);
   font-family: var(--font-body);
-  font-size: 0.68rem;
+  font-size: var(--label);
   font-weight: 500;
   letter-spacing: var(--tracking);
   text-transform: uppercase;
@@ -26,9 +26,9 @@
 }
 
 .btn--primary:hover {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #f8f2e8;
+  background: var(--ink-deep);
+  border-color: var(--ink-deep);
+  color: var(--paper-raised);
 }
 
 .btn--secondary {
@@ -55,7 +55,7 @@
   padding: 0 0 4px;
   border-bottom: 1px solid var(--line-strong);
   color: var(--ink-soft);
-  font-size: 0.66rem;
+  font-size: var(--label);
 }
 
 .btn--quiet:hover {
@@ -65,7 +65,7 @@
 
 .btn--sm {
   padding: 12px 20px;
-  font-size: 0.62rem;
+  font-size: var(--label);
 }
 
 .btn--block {
@@ -86,7 +86,7 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font-size: 0.66rem;
+  font-size: var(--label);
   font-weight: 500;
   letter-spacing: var(--tracking);
   text-transform: uppercase;
@@ -107,7 +107,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.6rem;
+  font-size: var(--label);
   font-weight: 500;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -123,7 +123,7 @@
 }
 
 .badge--demo {
-  color: var(--accent);
+  color: var(--signal);
 }
 
 .badge--success {
@@ -277,7 +277,7 @@
   left: 7%;
   top: 6%;
   font-family: var(--font-display);
-  font-size: 0.78rem;
+  font-size: var(--label);
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.9);
@@ -326,7 +326,7 @@
 
 .preview__caption {
   margin-top: var(--space-4);
-  font-size: 0.6rem;
+  font-size: var(--label);
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--muted);
@@ -438,7 +438,7 @@
   padding: 6px 0;
   border: 0;
   border-bottom: 1px solid transparent;
-  font-size: 0.64rem;
+  font-size: var(--label);
   font-weight: 500;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -456,7 +456,7 @@
 }
 
 .chip--small {
-  font-size: 0.58rem;
+  font-size: var(--label);
   letter-spacing: 0.12em;
   padding: 4px 0;
 }
@@ -480,7 +480,7 @@
   display: inline-flex;
   align-items: baseline;
   gap: 7px;
-  font-size: 0.6rem;
+  font-size: var(--label);
   font-weight: 500;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -492,7 +492,7 @@
 
 .stepper__index {
   font-variant-numeric: tabular-nums;
-  font-size: 0.56rem;
+  font-size: var(--label);
   opacity: 0.7;
 }
 
@@ -541,7 +541,7 @@
 }
 
 .versions__label {
-  font-size: 0.56rem;
+  font-size: var(--label);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--muted);
@@ -550,12 +550,12 @@
 .versions__star {
   width: 18px;
   height: 18px;
-  font-size: 0.62rem;
+  font-size: var(--label);
   color: var(--muted);
 }
 
 .versions__star--on {
-  color: var(--accent);
+  color: var(--signal);
 }
 
 /* ---------- Empty states, loaders ---------- */
@@ -753,7 +753,7 @@
 }
 
 .stat__label {
-  font-size: 0.6rem;
+  font-size: var(--label);
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--muted);
@@ -811,7 +811,7 @@
   display: grid;
   place-items: center;
   background: rgba(250, 247, 240, 0.94);
-  font-size: 0.7rem;
+  font-size: var(--label);
   color: var(--ink);
 }
 
@@ -865,7 +865,7 @@
   border: 1px solid rgba(22, 20, 15, 0.2);
   display: grid;
   place-items: center;
-  font-size: 0.62rem;
+  font-size: var(--label);
   letter-spacing: 0.08em;
   color: var(--ink);
 }
@@ -883,7 +883,7 @@
 .compare__tag {
   position: absolute;
   bottom: var(--space-3);
-  font-size: 0.56rem;
+  font-size: var(--label);
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: rgba(250, 247, 240, 0.9);

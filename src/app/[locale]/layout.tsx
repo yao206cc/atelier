@@ -41,9 +41,8 @@ export default function LocaleLayout({
   return (
     <html lang={lang === 'zh' ? 'zh-CN' : 'en-GB'}>
       <head>
-        <link rel="preload" href="/fonts/fraunces-300-normal.woff2" as="font" type="font/woff2" crossOrigin="" />
         <link rel="preload" href="/fonts/inter-400-normal.woff2" as="font" type="font/woff2" crossOrigin="" />
-        <meta name="theme-color" content="#f3eee3" />
+        <meta name="theme-color" content="#f6f3ec" />
       </head>
       <body>
         <HydrationMarker />

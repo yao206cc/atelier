@@ -115,8 +115,8 @@ button {
 }
 
 ::selection {
-  background: var(--accent-soft);
-  color: var(--ink);
+  background: var(--signal);
+  color: var(--signal-ink);
 }
 
 /* Editorial link: hairline underline that thickens. */

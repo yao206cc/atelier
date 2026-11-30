@@ -59,10 +59,25 @@ the unit tests).
 
 ## Design system
 
-Paper `#F3EEE3`, ink `#16140F`, terracotta accent, hairline rules, Fraunces for display and Inter for UI
-(self-hosted from `public/fonts`). Artwork imagery is public-domain painting from Wikimedia Commons
+The design authority is [`docs/BRAND-DESIGN-SYSTEM.md`](./docs/BRAND-DESIGN-SYSTEM.md) (brand decisions,
+tokens, type, components). The built theme is "Warm print room": warm paper, warm ink, one oxide-red signal
+colour, Inter only, images carrying the page. Every value lives in `src/styles/tokens.css`. An earlier
+cream/terracotta/Fraunces system and a cold paper-white pass were replaced on 2026-11-30 (see the
+[audit](./docs/design/UI-AUDIT-2026-11-30.md)). Fonts are self-hosted from
+`public/fonts`. Artwork imagery is public-domain painting from Wikimedia Commons
 (`public/art`, credits in `src/infrastructure/catalog/demo-art.json`). Tokens and page styles live in
 `src/styles` and are imported once in the locale layout.
+
+## Documentation first
+
+Specs lead code here. Before changing UI or fixing a defect, read [`docs/README.md`](./docs/README.md) and
+[`docs/DEVELOPMENT-CONVENTIONS.md`](./docs/DEVELOPMENT-CONVENTIONS.md): a spec must be `Approved` before any
+UI code is written, refactoring is bounded, and a pre-commit gate refuses a design change that does not move
+its document. Install the hooks once per clone:
+
+```bash
+npm run hooks:install
+```
 
 ## One server at a time
 
